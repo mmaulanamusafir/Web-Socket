@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>News Scraping Dashboard - Real-time Berita</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .header h1 {
+            color: white;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: rgba(255,255,255,0.9);
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        
+        .status.connected {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .status.disconnected {
+            background: #f44336;
+            color: white;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .stat-card h3 {
+            color: #667eea;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        
+        .stat-card .number {
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .panel {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .crud-panel, .scrape-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .crud-panel h2, .scrape-panel h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+        }
+        
+        .btn-danger {
+            background: #f44336;
+        }
+        
+        .btn-danger:hover {
+            background: #d32f2f;
+        }
+        
+        .btn-success {
+            background: #4CAF50;
+        }
+        
+        .btn-success:hover {
+            background: #45a049;
+        }
+        
+        .btn-warning {
+            background: #FF9800;
+        }
+        
+        .data-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            max-height: 550px;
+            overflow-y: auto;
+        }
+        
+        .data-container h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .search-box {
+            margin-bottom: 15px;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .news-card {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .news-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .news-card.scraped {
+            border-left-color: #4CAF50;
+        }
+        
+        .news-card.manual {
+            border-left-color: #2196F3;
+        }
+        
+        .news-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        
+        .news-title a {
+            color: #333;
+            text-decoration: none;
+        }
+        
+        .news-title a:hover {
+            color: #667eea;
+            text-decoration: underline;
+        }
+        
+        .news-meta {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 8px;
+        }
+        
+        .news-description {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        
+        .news-source {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            margin-right: 10px;
+        }
+        
+        .delete-btn {
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 2px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            margin-left: 10px;
+        }
+        
+        .delete-btn:hover {
+            background: #d32f2f;
+        }
+        
+        .system-message {
+            background: #e3f2fd;
+            border-left-color: #2196F3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📰 Real-time News Scraping Dashboard</h1>
+            <p>Live berita dari CNN, Kompas, Detik, Tempo, Liputan6</p>
+            <div class="status" id="status">Disconnected</div>
+        </div>
+        
+        <div class="stats">
+            <div class="stat-card">
+                <h3>Total Berita</h3>
+                <div class="number" id="totalData">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Hasil Scraping</h3>
+                <div class="number" id="scrapedCount">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Manual</h3>
+                <div class="number" id="manualCount">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Sumber</h3>
+                <div class="number" id="sourceCount">0</div>
+            </div>
+        </div>
+        
+        <div class="panel">
+            <div class="crud-panel">
+                <h2>➕ Tambah Berita Manual</h2>
+                <div class="form-group">
+                    <label>Judul Berita</label>
+                    <input type="text" id="judulInput" placeholder="Masukkan judul berita...">
+                </div>
+                <div class="form-group">
+                    <label>Deskripsi</label>
+                    <textarea id="deskripsiInput" rows="3" placeholder="Masukkan deskripsi berita..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Sumber</label>
+                    <select id="sumberInput">
+                        <option value="Manual">Manual</option>
+                        <option value="CNN Indonesia">CNN Indonesia</option>
+                        <option value="Kompas.com">Kompas.com</option>
+                        <option value="Detik.com">Detik.com</option>
+                        <option value="Tempo.co">Tempo.co</option>
+                        <option value="Liputan6">Liputan6</option>
+                    </select>
+                </div>
+                <button class="btn" onclick="createNews()">➕ Tambah Berita</button>
+                <button class="btn btn-warning" onclick="refreshData()">🔄 Refresh</button>
+            </div>
+            
+            <div class="scrape-panel">
+                <h2>🚀 Scraping Berita</h2>
+                <p>Ambil berita terbaru dari:</p>
+                <div style="margin: 10px 0;">
+                    <span style="display: inline-block; background: #4CAF50; color: white; padding: 2px 8px; border-radius: 4px; margin: 2px;">CNN Indonesia</span>
+                    <span style="display: inline-block; background: #4CAF50; color: white; padding: 2px 8px; border-radius: 4px; margin: 2px;">Kompas.com</span>
+                    <span style="display: inline-block; background: #4CAF50; color: white; padding: 2px 8px; border-radius: 4px; margin: 2px;">Detik.com</span>
+                    <span style="display: inline-block; background: #4CAF50; color: white; padding: 2px 8px; border-radius: 4px; margin: 2px;">Tempo.co</span>
+                    <span style="display: inline-block; background: #4CAF50; color: white; padding: 2px 8px; border-radius: 4px; margin: 2px;">Liputan6</span>
+                </div>
+                <button class="btn btn-success" onclick="triggerScrape()">▶️ Start Scraping</button>
+                <button class="btn btn-danger" onclick="clearDisplay()">🗑️ Clear Display</button>
+            </div>
+        </div>
+        
+        <div class="data-container">
+            <h2>📡 Live Berita Stream</h2>
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="🔍 Cari berita..." onkeyup="filterData()">
+            </div>
+            <div id="newsList">
+                <p style="color: #999; text-align: center; padding: 20px;">Menunggu data...</p>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let ws = null;
+        let currentData = [];
+        let filteredData = [];
+        
+        function connect() {
+            ws = new WebSocket('ws://localhost:8765');
+            
+            ws.onopen = function() {
+                document.getElementById('status').textContent = 'Connected';
+                document.getElementById('status').className = 'status connected';
+                addSystemMessage('✅ Terhubung ke WebSocket server');
+            };
+            
+            ws.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                console.log('Received:', data.type);
+                
+                if (data.type === 'init') {
+                    currentData = data.data || [];
+                    filteredData = [...currentData];
+                    updateStats(data.stats);
+                    displayAllNews();
+                    addSystemMessage(`📊 Loaded ${currentData.length} berita dari database`);
+                } else if (data.type === 'data_update') {
+                    currentData = data.data || [];
+                    filteredData = [...currentData];
+                    updateStats(data.stats);
+                    displayAllNews();
+                } else if (data.type === 'scrape_result') {
+                    addNewsCard(data.data, 'scraped');
+                    currentData.unshift(data.data);
+                    filteredData = [...currentData];
+                    updateStats();
+                    addSystemMessage(`✨ Berita baru: ${data.data.judul.substring(0, 50)}...`, 'success');
+                } else if (data.type === 'scrape_complete') {
+                    addSystemMessage(`✅ ${data.message}`, 'success');
+                    refreshData();
+                } else if (data.type === 'scrape_status') {
+                    addSystemMessage(`📢 ${data.message}`, 'info');
+                } else if (data.type === 'db_update') {
+                    if (data.action === 'create') {
+                        addSystemMessage(`➕ Berita baru ditambahkan: ${data.item.judul}`, 'success');
+                    } else if (data.action === 'update') {
+                        addSystemMessage(`✏️ Berita diupdate`, 'info');
+                    } else if (data.action === 'delete') {
+                        addSystemMessage(`🗑️ Berita dihapus`, 'warning');
+                    }
+                    refreshData();
+                } else if (data.type === 'stats_update') {
+                    updateStats(data.stats);
+                } else if (data.type === 'crud_response') {
+                    if (data.result.status === 'success') {
+                        addSystemMessage(`✅ Operasi berhasil`, 'success');
+                        refreshData();
+                    } else {
+                        addSystemMessage(`❌ Error: ${data.result.message}`, 'error');
+                    }
+                }
+            };
+            
+            ws.onclose = function() {
+                document.getElementById('status').textContent = 'Disconnected';
+                document.getElementById('status').className = 'status disconnected';
+                addSystemMessage('🔌 Terputus dari server');
+            };
+        }
+        
+        function addSystemMessage(message, type = 'info') {
+            const newsList = document.getElementById('newsList');
+            const searchBox = document.querySelector('.search-box');
+            
+            const item = document.createElement('div');
+            item.className = 'news-card system-message';
+            item.innerHTML = `
+                <div class="news-meta">${new Date().toLocaleTimeString()}</div>
+                <div class="news-description">📢 ${message}</div>
+            `;
+            
+            // Insert after search box
+            if (newsList.firstChild && newsList.firstChild === searchBox) {
+                newsList.insertBefore(item, searchBox.nextSibling);
+            } else {
+                newsList.insertBefore(item, newsList.firstChild);
+            }
+            
+            // Limit to 100 items
+            while (newsList.children.length > 101) {
+                newsList.removeChild(newsList.lastChild);
+            }
+        }
+        
+        function addNewsCard(item, type = 'scraped') {
+            const newsList = document.getElementById('newsList');
+            const searchBox = document.querySelector('.search-box');
+            
+            const card = document.createElement('div');
+            card.className = `news-card ${type}`;
+            
+            const date = new Date(item.scraped_at || Date.now()).toLocaleString();
+            const linkHtml = item.link ? `<a href="${item.link}" target="_blank">🔗 Baca selengkapnya</a>` : '';
+            const deleteBtn = item.source_type !== 'scraping' ? 
+                `<button class="delete-btn" onclick="deleteNews('${item.id}')">🗑️ Hapus</button>` : '';
+            
+            card.innerHTML = `
+                <div class="news-meta">
+                    <span class="news-source">${item.sumber || 'Unknown'}</span>
+                    ${date}
+                    ${deleteBtn}
+                </div>
+                <div class="news-title">
+                    ${item.link ? `<a href="${item.link}" target="_blank">📌 ${item.judul}</a>` : `📌 ${item.judul}`}
+                </div>
+                <div class="news-description">${item.deskripsi || 'Tidak ada deskripsi'}</div>
+                <div class="news-meta">${linkHtml}</div>
+            `;
+            
+            // Insert after search box
+            if (newsList.firstChild && newsList.firstChild === searchBox) {
+                newsList.insertBefore(card, searchBox.nextSibling);
+            } else {
+                newsList.insertBefore(card, newsList.firstChild);
+            }
+        }
+        
+        function displayAllNews() {
+            const newsList = document.getElementById('newsList');
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            
+            // Filter data
+            filteredData = currentData.filter(item => 
+                item.judul.toLowerCase().includes(searchTerm) ||
+                (item.deskripsi && item.deskripsi.toLowerCase().includes(searchTerm)) ||
+                (item.sumber && item.sumber.toLowerCase().includes(searchTerm))
+            );
+            
+            // Clear but keep system messages and search box
+            const systemMessages = [];
+            const searchBox = document.querySelector('.search-box');
+            
+            while (newsList.firstChild) {
+                const child = newsList.firstChild;
+                if (child.classList && child.classList.contains('news-card') && 
+                    child.querySelector('.news-description')?.innerText.startsWith('📢')) {
+                    systemMessages.push(child);
+                }
+                newsList.removeChild(child);
+            }
+            
+            // Add search box back
+            newsList.appendChild(searchBox);
+            
+            // Add system messages back
+            systemMessages.forEach(msg => newsList.appendChild(msg));
+            
+            // Add news items
+            if (filteredData.length === 0) {
+                const emptyMsg = document.createElement('div');
+                emptyMsg.innerHTML = '<p style="color: #999; text-align: center; padding: 20px;">Tidak ada berita</p>';
+                newsList.appendChild(emptyMsg);
+            } else {
+                for (const item of filteredData.slice().reverse()) {
+                    const type = item.source_type === 'scraping' ? 'scraped' : 'manual';
+                    const card = document.createElement('div');
+                    card.className = `news-card ${type}`;
+                    
+                    const date = new Date(item.scraped_at || item.created_at || Date.now()).toLocaleString();
+                    const linkHtml = item.link ? `<a href="${item.link}" target="_blank">🔗 Baca selengkapnya</a>` : '';
+                    const deleteBtn = item.source_type !== 'scraping' ? 
+                        `<button class="delete-btn" onclick="deleteNews('${item.id}')">🗑️ Hapus</button>` : '';
+                    
+                    card.innerHTML = `
+                        <div class="news-meta">
+                            <span class="news-source">${item.sumber || 'Unknown'}</span>
+                            ${date}
+                            ${deleteBtn}
+                        </div>
+                        <div class="news-title">
+                            ${item.link ? `<a href="${item.link}" target="_blank">📌 ${item.judul}</a>` : `📌 ${item.judul}`}
+                        </div>
+                        <div class="news-description">${item.deskripsi || 'Tidak ada deskripsi'}</div>
+                        <div class="news-meta">${linkHtml}</div>
+                    `;
+                    newsList.appendChild(card);
+                }
+            }
+        }
+        
+        function filterData() {
+            displayAllNews();
+        }
+        
+        function updateStats(stats) {
+            if (stats) {
+                document.getElementById('totalData').textContent = stats.total || 0;
+                document.getElementById('scrapedCount').textContent = stats.scraping || 0;
+                document.getElementById('manualCount').textContent = stats.manual || 0;
+                const sourceCount = Object.keys(stats.sources || {}).length;
+                document.getElementById('sourceCount').textContent = sourceCount;
+            } else {
+                const total = currentData.length;
+                const scraped = currentData.filter(d => d.source_type === 'scraping').length;
+                const manual = total - scraped;
+                document.getElementById('totalData').textContent = total;
+                document.getElementById('scrapedCount').textContent = scraped;
+                document.getElementById('manualCount').textContent = manual;
+            }
+        }
+        
+        function createNews() {
+            const judul = document.getElementById('judulInput').value;
+            const deskripsi = document.getElementById('deskripsiInput').value;
+            const sumber = document.getElementById('sumberInput').value;
+            
+            if (!judul) {
+                alert('Judul harus diisi!');
+                return;
+            }
+            
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'crud',
+                    action: 'create',
+                    data: { judul: judul, deskripsi: deskripsi, sumber: sumber }
+                }));
+                document.getElementById('judulInput').value = '';
+                document.getElementById('deskripsiInput').value = '';
+                addSystemMessage(`📤 Menambahkan berita: ${judul}...`);
+            } else {
+                alert('Tidak terhubung ke server');
+            }
+        }
+        
+        function deleteNews(id) {
+            if (confirm('Yakin ingin menghapus berita ini?')) {
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify({
+                        type: 'crud',
+                        action: 'delete',
+                        data: { id: id }
+                    }));
+                }
+            }
+        }
+        
+        function refreshData() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'get_data' }));
+                addSystemMessage('🔄 Memuat ulang data...');
+            }
+        }
+        
+        function triggerScrape() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'scrape' }));
+                addSystemMessage('🚀 Scraping dimulai! Menunggu hasil...');
+            } else {
+                alert('Tidak terhubung ke server');
+            }
+        }
+        
+        function clearDisplay() {
+            currentData = [];
+            filteredData = [];
+            displayAllNews();
+            updateStats({ total: 0, scraping: 0, manual: 0, sources: {} });
+            addSystemMessage('🗑️ Tampilan dibersihkan');
+        }
+        
+        function reconnect() {
+            if (ws) ws.close();
+            setTimeout(() => connect(), 500);
+        }
+        
+        // Connect on page load
+        connect();
+    </script>
+</body>
+</html>
